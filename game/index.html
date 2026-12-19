@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senja Air — Archipelago Flight Campaign</title>
+<style>
+  :root{
+    --ink:#f4ead8; --dim:#c9b896; --panel:#1c1712; --panel2:#2a2118;
+    --brass:#e0a458; --teal:#39c2b0; --red:#e4573d; --line:#4a3a28;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{background:#120d09; color:var(--ink); font-family:Georgia,'Times New Roman',serif; overflow:hidden}
+  #app{display:flex; flex-direction:column; height:100vh}
+  header{display:flex; align-items:center; gap:18px; padding:8px 16px; background:linear-gradient(#2e2318,#1c1712); border-bottom:2px solid var(--brass)}
+  header h1{font-size:26px; letter-spacing:3px; color:var(--brass); font-variant:small-caps; white-space:nowrap}
+  header .sub{font-size:12px; color:var(--dim); letter-spacing:1px}
+  .stat{margin-left:auto; text-align:right; font-size:13px; color:var(--dim)}
+  .stat b{color:var(--ink); font-size:17px}
+  .stat + .stat{margin-left:0}
+  main{flex:1; display:flex; min-height:0}
+  #stage{flex:1; position:relative; min-width:0; background:#000}
+  canvas#view{position:absolute; inset:0; width:100%; height:100%; display:block}
+  #banner{position:absolute; top:88px; left:50%; transform:translateX(-50%); background:rgba(20,14,8,.82);
+    border:1px solid var(--brass); border-radius:8px; padding:8px 22px; font-size:20px; letter-spacing:2px;
+    color:var(--ink); display:none; text-align:center; pointer-events:none; z-index:5}
+  #banner small{display:block; font-size:12px; color:var(--dim); letter-spacing:1px}
+  aside{width:330px; background:var(--panel); border-left:2px solid var(--line); display:flex; flex-direction:column; min-height:0}
+  nav.tabs{display:flex; border-bottom:1px solid var(--line)}
+  nav.tabs button{flex:1; background:var(--panel2); color:var(--dim); border:0; padding:10px 4px;
+    font-family:inherit; font-size:14px; letter-spacing:1px; cursor:pointer; font-variant:small-caps}
+  nav.tabs button.on{background:var(--panel); color:var(--brass); box-shadow:inset 0 -2px 0 var(--brass)}
+  #panel{flex:1; overflow-y:auto; padding:12px}
+  #panel h2{font-size:16px; color:var(--brass); letter-spacing:1px; margin:4px 0 8px; font-variant:small-caps}
+  #panel p{font-size:13px; color:var(--dim); line-height:1.45; margin-bottom:8px}
+  .route{border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; background:var(--panel2); cursor:pointer}
+  .route.sel{border-color:var(--brass); background:#3a2c1c}
+  .route.lock{opacity:.45; cursor:default}
+  .route .nm{font-size:15px; display:flex; justify-content:space-between}
+  .route .meta{font-size:12px; color:var(--dim); margin-top:2px}
+  .grade{font-weight:bold; padding:0 7px; border-radius:4px; background:#120d09; color:var(--teal)}
+  .grade.S{color:#ffd76a}.grade.A{color:#7fe0a8}.grade.B{color:var(--teal)}.grade.C{color:var(--brass)}.grade.D{color:var(--red)}
+  .upg{border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; background:var(--panel2)}
+  .upg .nm{font-size:15px; display:flex; justify-content:space-between; align-items:center}
+  .pips{letter-spacing:3px; color:var(--brass); font-size:13px}
+  .upg .meta{font-size:12px; color:var(--dim); margin:2px 0 6px}
+  button.act{background:linear-gradient(#e8b26a,#c9853c); color:#241708; border:0; border-radius:6px;
+    padding:7px 14px; font-family:inherit; font-size:14px; font-weight:bold; cursor:pointer; letter-spacing:.5px}
+  button.act:disabled{opacity:.4; cursor:default}
+  button.ghost{background:transparent; color:var(--brass); border:1px solid var(--brass); border-radius:6px;
+    padding:6px 12px; font-family:inherit; font-size:13px; cursor:pointer}
+  #flybar{padding:12px; border-top:1px solid var(--line); display:flex; gap:8px; align-items:center}
+  #flybar .act{flex:1; font-size:17px; padding:11px}
+  footer{padding:6px 16px; background:#171209; border-top:1px solid var(--line); font-size:12.5px; color:var(--dim);
+    display:flex; gap:16px; flex-wrap:wrap}
+  footer b{color:var(--ink); font-weight:normal; background:#2e2318; border:1px solid var(--line);
+    border-radius:4px; padding:0 5px}
+  .log{font-size:12.5px; color:var(--dim); border-left:2px solid var(--line); padding:2px 0 2px 9px; margin-bottom:6px}
+  .log b{color:var(--ink)}
+  #touch{position:absolute; bottom:12px; left:12px; right:12px; display:none; justify-content:space-between; z-index:6}
+  #touch button{width:58px; height:58px; border-radius:50%; border:1px solid var(--brass);
+    background:rgba(28,23,18,.7); color:var(--ink); font-size:20px}
+  @media (max-width:900px){
+    aside{width:100%; height:42vh; border-left:0; border-top:2px solid var(--line)}
+    main{flex-direction:column}
+    #touch{display:flex}
+    header h1{font-size:19px}
+    #banner{font-size:15px; width:92%; top:118px}
+    .stat{font-size:11px}.stat b{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1>Senja Air</h1>
+      <div class="sub">ARCHIPELAGO CARGO &middot; EST. 1962 &middot; KUTILANG-9 AMPHIBIAN</div>
+    </div>
+    <div class="stat">CREDITS<br><b id="h-credits">0</b></div>
+    <div class="stat">REPUTATION<br><b id="h-rep">&#9733; 0</b></div>
+    <div class="stat">SEASON<br><b id="h-season">Dry</b></div>
+    <div class="stat">SORTIES<br><b id="h-sorties">0</b></div>
+  </header>
+  <main>
+    <section id="stage">
+      <canvas id="view" width="1280" height="800"></canvas>
+      <div id="banner"></div>
+      <div id="touch">
+        <div><button data-k="left">&#9664;</button> <button data-k="right">&#9654;</button></div>
+        <div><button data-k="up">&#9650;</button> <button data-k="down">&#9660;</button></div>
+      </div>
+    </section>
+    <aside>
+      <nav class="tabs">
+        <button data-tab="routes" class="on">Routes</button>
+        <button data-tab="hangar">Hangar</button>
+        <button data-tab="log">Pilot Log</button>
+      </nav>
+      <div id="panel"></div>
+      <div id="flybar">
+        <button class="act" id="btn-fly">Take off</button>
+        <button class="ghost" id="btn-pause">Pause</button>
+      </div>
+    </aside>
+  </main>
+  <footer>
+    <span><b>&larr;</b><b>&rarr;</b> bank &amp; turn</span>
+    <span><b>&uarr;</b><b>&darr;</b> pitch</span>
+    <span><b>Shift</b>/<b>Ctrl</b> throttle</span>
+    <span><b>Space</b> flaps &amp; brake</span>
+    <span><b>C</b> camera</span>
+    <span><b>M</b> mute</span>
+    <span>Mouse steers too — hold and drag. Fly the rings, mind the fuel, grease the landing.</span>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
